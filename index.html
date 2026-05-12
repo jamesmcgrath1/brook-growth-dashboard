@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Brook — Growth Strategy Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0E1A1F;
+    --panel: #15262C;
+    --panel-2: #1B3038;
+    --border: #244149;
+    --teal: #4FB3B8;
+    --teal-bright: #6FD5DA;
+    --teal-deep: #2E8B8E;
+    --coral: #F46D8E;
+    --coral-deep: #D94A6E;
+    --gold: #F4C95D;
+    --green: #6FCF97;
+    --red: #EB5757;
+    --amber: #F2994A;
+    --text: #E6F1F2;
+    --text-dim: #9AB3B7;
+    --text-mute: #6B8589;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    background: #0A1417;
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    padding: 0 24px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .brand-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--teal-bright);
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-mute);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .nav {
+    list-style: none;
+  }
+
+  .nav li a {
+    display: block;
+    padding: 10px 24px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .nav li a:hover {
+    color: var(--text);
+    background: rgba(79, 179, 184, 0.06);
+  }
+
+  .nav li a.active {
+    color: var(--teal-bright);
+    background: rgba(79, 179, 184, 0.1);
+    border-left-color: var(--teal-bright);
+  }
+
+  .nav-section {
+    font-size: 10px;
+    color: var(--text-mute);
+    padding: 16px 24px 6px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* Main */
+  main {
+    flex: 1;
+    padding: 32px 48px 64px;
+    max-width: 1400px;
+  }
+
+  section {
+    margin-bottom: 64px;
+    scroll-margin-top: 16px;
+  }
+
+  h1 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  h2 .section-num {
+    font-size: 13px;
+    color: var(--teal);
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 24px 0 12px;
+    color: var(--teal-bright);
+  }
+
+  h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 16px 0 8px;
+    color: var(--text);
+  }
+
+  p { margin-bottom: 12px; color: var(--text-dim); }
+
+  .lead { font-size: 16px; color: var(--text); margin-bottom: 16px; }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-tight { padding: 14px 16px; }
+
+  .grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* KPI tiles */
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: var(--teal);
+  }
+
+  .kpi.coral::before { background: var(--coral); }
+  .kpi.gold::before { background: var(--gold); }
+  .kpi.green::before { background: var(--green); }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* Priority badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.4;
+  }
+
+  .badge-p0 { background: rgba(235, 87, 87, 0.15); color: var(--red); border: 1px solid rgba(235, 87, 87, 0.3); }
+  .badge-p1 { background: rgba(242, 153, 74, 0.15); color: var(--amber); border: 1px solid rgba(242, 153, 74, 0.3); }
+  .badge-p2 { background: rgba(244, 201, 93, 0.15); color: var(--gold); border: 1px solid rgba(244, 201, 93, 0.3); }
+  .badge-p3 { background: rgba(111, 207, 151, 0.15); color: var(--green); border: 1px solid rgba(111, 207, 151, 0.3); }
+  .badge-info { background: rgba(79, 179, 184, 0.15); color: var(--teal-bright); border: 1px solid rgba(79, 179, 184, 0.3); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: var(--panel-2);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  td { color: var(--text-dim); vertical-align: top; }
+
+  td strong { color: var(--text); font-weight: 600; }
+
+  tbody tr:hover { background: rgba(79, 179, 184, 0.04); }
+
+  /* Lists */
+  ul.bullets {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  ul.bullets li {
+    padding: 6px 0 6px 22px;
+    position: relative;
+    color: var(--text-dim);
+  }
+
+  ul.bullets li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--teal);
+    font-weight: bold;
+  }
+
+  /* Fix items */
+  .fix {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--teal);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+
+  .fix.p0 { border-left-color: var(--red); }
+  .fix.p1 { border-left-color: var(--amber); }
+  .fix.p2 { border-left-color: var(--gold); }
+
+  .fix-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: space-between;
+  }
+
+  .fix-body {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .fix-body code {
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 12px;
+    color: var(--teal-bright);
+    border: 1px solid var(--border);
+  }
+
+  /* Quote */
+  .quote {
+    background: rgba(79, 179, 184, 0.05);
+    border-left: 3px solid var(--teal);
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-style: italic;
+    color: var(--text);
+    font-size: 13px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* Channel cards */
+  .channel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .channel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .channel-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .channel-budget { font-size: 13px; color: var(--teal-bright); font-weight: 600; }
+
+  /* Roadmap */
+  .timeline {
+    position: relative;
+    padding-left: 32px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 9px; top: 8px; bottom: 8px;
+    width: 2px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding-bottom: 24px;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -26px; top: 6px;
+    width: 12px; height: 12px;
+    background: var(--teal);
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--teal);
+  }
+
+  .timeline-week {
+    font-size: 11px;
+    color: var(--teal-bright);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 4px;
+  }
+
+  .timeline-title { font-weight: 600; color: var(--text); margin-bottom: 4px; }
+
+  /* Chart container */
+  .chart-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .chart-box h3 { margin-top: 0; }
+
+  canvas { max-height: 320px; }
+
+  /* Callout */
+  .callout {
+    background: linear-gradient(135deg, rgba(244, 109, 142, 0.08), rgba(79, 179, 184, 0.06));
+    border: 1px solid rgba(244, 109, 142, 0.3);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin: 16px 0;
+  }
+
+  .callout-label {
+    font-size: 11px;
+    color: var(--coral);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .callout-body { color: var(--text); font-size: 14px; }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-meta { text-align: right; font-size: 12px; color: var(--text-mute); }
+  .header-meta strong { color: var(--text-dim); }
+
+  .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* Tabs for competitors */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 10px 16px;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+  }
+
+  .tab.active { color: var(--teal-bright); border-bottom-color: var(--teal-bright); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Funnel */
+  .funnel-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 100px;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .funnel-row:last-child { border-bottom: none; }
+  .funnel-stage { font-size: 13px; color: var(--text); font-weight: 600; }
+  .funnel-bar { height: 28px; background: linear-gradient(90deg, var(--teal), var(--teal-bright)); border-radius: 4px; }
+  .funnel-num { text-align: right; font-weight: 700; color: var(--text); }
+
+  /* Footer note */
+  .footnote {
+    font-size: 11px;
+    color: var(--text-mute);
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  a { color: var(--teal-bright); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  @media (max-width: 1100px) {
+    .sidebar { width: 200px; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-name">THE BROOK</div>
+    <div class="brand-sub">Growth Strategy v1</div>
+  </div>
+  <ul class="nav">
+    <li><a href="#exec" class="active">Executive Summary</a></li>
+    <li class="nav-section">Audit</li>
+    <li><a href="#audit">Site &amp; SEO Audit</a></li>
+    <li><a href="#offer">Offer &amp; Checkout</a></li>
+    <li><a href="#brand">Brand Overhaul</a></li>
+    <li class="nav-section">Market</li>
+    <li><a href="#competitors">Competitive Landscape</a></li>
+    <li><a href="#market">Market Opportunity</a></li>
+    <li class="nav-section">Growth</li>
+    <li><a href="#strategy">Channel Strategy</a></li>
+    <li><a href="#budget">Budget &amp; Mix</a></li>
+    <li><a href="#roadmap">90-Day Roadmap</a></li>
+    <li><a href="#kpi">KPIs &amp; Funnel</a></li>
+  </ul>
+</aside>
+
+<main>
+
+<div class="header">
+  <div>
+    <h1>The Brook — Growth Strategy Dashboard</h1>
+    <p style="color: var(--text-dim); font-size: 14px;">Indoor tennis + pickleball · Boynton Beach, FL · 79,000 sq ft</p>
+    <div class="pill-row">
+      <span class="badge badge-info">Target: 250 → 1,500 members</span>
+      <span class="badge badge-info">12-month horizon</span>
+      <span class="badge badge-info">~$2.1M new ARR potential</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div><strong>Prepared</strong> May 2026</div>
+    <div><strong>For</strong> playthebrook.com</div>
+    <div><strong>Status</strong> Pre-launch growth plan</div>
+  </div>
+</div>
+
+<!-- ============================================== -->
+<section id="exec">
+  <h2><span class="section-num">01</span> Executive Summary</h2>
+
+  <p class="lead">The Brook has a strong location story, a credible operator (Glenbrook), and a real product (17 indoor courts in a market starved for them). It also has a launch website that is leaking conversions, two competing checkout systems, and an undefended local SEO surface — at the moment when one direct competitor (Replay Club, same city) and several national franchises are circling.</p>
+
+  <div class="grid grid-4" style="margin: 20px 0 24px;">
+    <div class="kpi">
+      <div class="kpi-label">Current Members</div>
+      <div class="kpi-value">~250</div>
+      <div class="kpi-sub">17% to target</div>
+    </div>
+    <div class="kpi coral">
+      <div class="kpi-label">12-mo Target</div>
+      <div class="kpi-value">1,500</div>
+      <div class="kpi-sub">~104 net adds / mo</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-label">Avg member value</div>
+      <div class="kpi-value">$140<span style="font-size: 18px; color: var(--text-dim);">/mo</span></div>
+      <div class="kpi-sub">$1,680 / yr · 24-mo LTV ≈ $3,360</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Recommended marketing spend</div>
+      <div class="kpi-value">$340K</div>
+      <div class="kpi-sub">~16% of new ARR · year 1</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">The Bet</div>
+    <div class="callout-body">The Brook has a finite <strong>18-month window</strong> before national franchises (Picklr, Ace, Pickleball Kingdom — all publicly targeting FL) open in Palm Beach County. Win this window by being the <strong>locally-owned, community-led, tennis+pickleball</strong> club that programmed itself into household-name status before franchises arrive with national ad budgets. Fix the site this month. Pour into paid + organic acquisition for the next 9 months. Lock in 1,000+ founding-rate members before any franchise lands.</div>
+  </div>
+
+  <h3>The four-act plan</h3>
+  <div class="grid grid-4">
+    <div class="card card-tight">
+      <div style="color: var(--teal-bright); font-size: 11px; font-weight: 700; letter-spacing: 1.5px;">ACT 1 · WEEKS 1–4</div>
+      <strong style="display: block; margin: 6px 0; color: var(--text);">Stop the bleeding</strong>
+      <p style="font-size: 12px; margin: 0;">Kill the dual checkout. Fix SEO basics. Get a phone number on the site. Delete dev/staging pages.</p>
+    </div>
+    <div class="card card-tight">
+      <div style="color: var(--teal-bright); font-size: 11px; font-weight: 700; letter-spacing: 1.5px;">ACT 2 · WEEKS 5–12</div>
+      <strong style="display: block; margin: 6px 0; color: var(--text);">Build the brand surface</strong>
+      <p style="font-size: 12px; margin: 0;">Real photography, coach bios, facility tour, 12 blog posts, Google Business Profile, schema, neighborhood landing pages.</p>
+    </div>
+    <div class="card card-tight">
+      <div style="color: var(--teal-bright); font-size: 11px; font-weight: 700; letter-spacing: 1.5px;">ACT 3 · MONTHS 3–9</div>
+      <strong style="display: block; margin: 6px 0; color: var(--text);">Pour on acquisition</strong>
+      <p style="font-size: 12px; margin: 0;">Meta + Google paid launch. Influencer partnerships. Snowbird + family + junior tiers. League programming as content engine.</p>
+    </div>
+    <div class="card card-tight">
+      <div style="color: var(--teal-bright); font-size: 11px; font-weight: 700; letter-spacing: 1.5px;">ACT 4 · MONTHS 9–12</div>
+      <strong style="display: block; margin: 6px 0; color: var(--text);">Defend &amp; retain</strong>
+      <p style="font-size: 12px; margin: 0;">Programming density &gt;3 leagues concurrent. Referral engine. Corporate / HOA partnerships. Lock in renewals at founder rates.</p>
+    </div>
+  </div>
+
+  <h3>Where the leverage is</h3>
+  <ul class="bullets">
+    <li><strong>Word-of-mouth is already the #1 channel</strong> — formalize it with a referral program (give-a-month / get-a-month). This is the cheapest acquisition The Brook will ever run.</li>
+    <li><strong>Tennis + pickleball is a real moat</strong> — Replay Club has pickleball + padel. The Picklr / Ace / Pickleball Kingdom are pickleball-only. The Brook can credibly market to <em>households</em> where one spouse plays tennis and the other plays pickleball.</li>
+    <li><strong>Snowbirds are an untapped tier</strong> — Palm Beach County has a massive seasonal-resident population. No competitor offers a clean 3–4 month seasonal product.</li>
+    <li><strong>"Indoor pickleball Boynton Beach" is winnable in 60 days</strong> — only one real competitor (Replay) is optimized for it. Currently The Brook isn't on page 1 for half the obvious local queries.</li>
+    <li><strong>The Glenbrook Chicago story is undermonetized</strong> — there's a built-in audience of Midwesterners who winter in South FL. Direct-mail or geo-targeted Meta into Chicago-area zip codes during Q4 is a real lever.</li>
+  </ul>
+</section>
+
+<!-- ============================================== -->
+<section id="audit">
+  <h2><span class="section-num">02</span> Site &amp; SEO Audit</h2>
+
+  <p class="lead">Top 10 fixes ranked by impact ÷ effort. Each is specific enough to ticket today.</p>
+
+  <div class="fix p0">
+    <div class="fix-title"><span>1. Kill the dual checkout system</span><span class="badge badge-p0">P0 · This Week</span></div>
+    <div class="fix-body">Homepage drives users to <code>playthebrook.ezfacility.com</code> at <strong>$99 / $139 / $159 / $179</strong>. But <code>/shop/</code> (publicly indexed in your sitemap) offers Social Play <strong>$159</strong> / Competitive <strong>$229</strong> / Premier All-Access <strong>$359</strong> in WooCommerce — a totally separate cart with no relationship to the founding offer. A curious shopper finds the $359 tier with no founding discount. <strong>Pick one. Today.</strong></div>
+  </div>
+
+  <div class="fix p0">
+    <div class="fix-title"><span>2. Put a phone number, hours, and Google Map on every page</span><span class="badge badge-p0">P0 · This Week</span></div>
+    <div class="fix-body">For a $1,956–$4,308/year purchase, prospects expect a human to call. The site has zero phone numbers. <code>/contact/</code> has the address but no map embed, no hours, no phone. This single change adds local-pack signal + trust at every step of the funnel.</div>
+  </div>
+
+  <div class="fix p0">
+    <div class="fix-title"><span>3. Delete or noindex the staging pages in your sitemap</span><span class="badge badge-p0">P0 · This Week</span></div>
+    <div class="fix-body">Publicly crawlable today: <code>/blakes-homepage/</code>, <code>/chucks-design/</code>, <code>/mock-ups/</code>, <code>/elementor-1848/</code>, <code>/welcome-to-the-brook-2/</code>, <code>/sample-page/</code>, <code>/hello-world/</code>, <code>/mebership-pricing/</code> <em>(typo)</em>, <code>/home/</code>. Either delete, <code>noindex</code>, or <code>Disallow</code> in robots.txt. These dilute crawl budget and look unprofessional in branded SERPs.</div>
+  </div>
+
+  <div class="fix p1">
+    <div class="fix-title"><span>4. Rewrite every &lt;title&gt; and add meta descriptions</span><span class="badge badge-p1">P1 · Week 1</span></div>
+    <div class="fix-body">Homepage currently: <code>Founding Memberships - The Brook - Tennis and Pickleball</code>. Recommend: <code>Indoor Tennis &amp; Pickleball Club in Boynton Beach, FL | The Brook</code>. Every page audited returned no meta description. Pattern: <code>&lt;Page topic&gt; in Boynton Beach | The Brook</code>.</div>
+  </div>
+
+  <div class="fix p1">
+    <div class="fix-title"><span>5. Fix the H1 hierarchy across the site</span><span class="badge badge-p1">P1 · Week 1</span></div>
+    <div class="fix-body">Homepage has two H1s. <code>/membership/</code>, <code>/our-team/</code>, <code>/jobs/</code>, <code>/blog/</code>, <code>/facility/</code>, most product and program pages all carry the same templated H1 (<em>"Become a member"</em>) — that's the form heading bleeding into the page H1. Move it to an H2; give each page its own keyword-rich H1.</div>
+  </div>
+
+  <div class="fix p1">
+    <div class="fix-title"><span>6. Add SportsClub / LocalBusiness JSON-LD schema</span><span class="badge badge-p1">P1 · Week 2</span></div>
+    <div class="fix-body">None detected. 30-minute fix. Required fields: <code>name</code>, <code>address</code>, <code>telephone</code>, <code>openingHours</code>, <code>geo</code>, <code>priceRange</code>, <code>sameAs</code> (FB / IG / TikTok / YT), <code>image</code>. Top-3 ranking factor for <em>"indoor pickleball Boynton Beach"</em>-class queries.</div>
+  </div>
+
+  <div class="fix p1">
+    <div class="fix-title"><span>7. Build a real /facility/ page (and fix "Faciluty" typo)</span><span class="badge badge-p1">P1 · Week 2</span></div>
+    <div class="fix-body">The current page has a heading typo (<em>"Our Faciluty in Boynton Beach"</em>) and is a form-stub with no facility photos. For a club whose <strong>entire differentiator</strong> is a 79,000 sq ft purpose-built space, the absence of facility imagery is the single biggest brand-confidence miss. Hire a photographer.</div>
+  </div>
+
+  <div class="fix p2">
+    <div class="fix-title"><span>8. Reconcile court counts everywhere</span><span class="badge badge-p2">P2 · Week 2</span></div>
+    <div class="fix-body">Press kit and third-party press say <strong>14 indoor + 6 outdoor pickleball</strong>. Internal brief says 12 + 3. Pick a number, fix everywhere. Reporters print what the press kit says.</div>
+  </div>
+
+  <div class="fix p2">
+    <div class="fix-title"><span>9. Write 12 blog posts to seed the empty /blog/</span><span class="badge badge-p2">P2 · Weeks 3–8</span></div>
+    <div class="fix-body">Suggested titles: <em>"Where to Play Indoor Pickleball in Palm Beach County (2026)"</em> · <em>"Indoor Tennis in South Florida: Why Climate Control Matters in August"</em> · <em>"Boynton Beach Pickleball Skill Levels Explained (2.5–5.0)"</em> · <em>"From Chicago to Boynton: The Glenbrook Story"</em> · <em>"What 79,000 Square Feet of Air-Conditioned Court Actually Feels Like"</em>. Each post is a long-tail capture + a backlink target.</div>
+  </div>
+
+  <div class="fix p2">
+    <div class="fix-title"><span>10. Build neighborhood landing pages</span><span class="badge badge-p2">P2 · Weeks 4–8</span></div>
+    <div class="fix-body">Zero mentions of Delray, Lake Worth, Wellington, Boca, Greenacres, or "Palm Beach County" anywhere across the audited pages. Within a 15-minute drive of 8255 Boynton Beach Blvd you have 5+ affluent submarkets. Build a single <code>/locations/</code> page or one page per city.</div>
+  </div>
+
+  <h3>Bonus quick wins</h3>
+  <ul class="bullets">
+    <li><strong>Alt text on every image</strong> — all audited images have filename-only alt. At minimum: <em>"Christi Turdo, Founder of The Brook Tennis &amp; Pickleball in Boynton Beach, FL."</em></li>
+    <li><strong>OG tags + Twitter cards</strong> — not detected. Social shares currently render with no preview image.</li>
+    <li><strong>Canonical URLs</strong> — set them, especially given duplicate <code>/home/</code> vs <code>/</code>.</li>
+    <li><strong>Internal linking</strong> — every blog post should link to /membership and the most relevant program page.</li>
+  </ul>
+</section>
+
+<!-- ============================================== -->
+<section id="offer">
+  <h2><span class="section-num">03</span> Offer &amp; Checkout</h2>
+
+  <p class="lead">The offer is simultaneously the strongest part of the site and the most confusing. The homepage publishes one pricing system; <code>/shop/</code> publishes another; <code>/membership/</code> publishes none. Fix this before spending a dollar on acquisition.</p>
+
+  <div class="card">
+    <h3 style="margin-top: 0;">Two pricing systems, same site, both indexable</h3>
+    <table>
+      <thead>
+        <tr><th>System</th><th>Pickleball</th><th>Tennis</th><th>Lives at</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Founding (homepage)</strong></td>
+          <td>$99 / $139 / $159</td>
+          <td>$139 / $159 / $179</td>
+          <td>Homepage → ezFacility</td>
+        </tr>
+        <tr>
+          <td><strong>WooCommerce (/shop/)</strong></td>
+          <td colspan="2">Social Play $159 · Competitive $229 · Premier All-Access $359</td>
+          <td>WooCommerce cart</td>
+        </tr>
+        <tr>
+          <td><strong>/membership/</strong></td>
+          <td colspan="2">Hidden — "we'll contact you with pricing"</td>
+          <td>Lead-form only</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The seven offer-clarity problems</h3>
+  <ol style="padding-left: 20px; color: var(--text-dim);">
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">Dual price ladders</strong> — a visitor lands on /shop/ and sees a $359 tier that has no relationship to the homepage founder rates. Pick one.</li>
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">/membership/ has no prices</strong> — the page literally named "Membership" asks you to fill out a form to learn what something costs. Kill or redirect.</li>
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">Tier benefits are invisible</strong> — "Unlimited Free Open Play" and "1 Free Court Hour Per Week" appear as floating headings, not attached to a tier. A prospect cannot answer <em>"if I pay $159 vs $229, what do I get?"</em></li>
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">Sold-out tiers are given equal billing</strong> — the $99 pickleball tier marked "Sold Out" sits next to the active $139 rate. De-emphasize struck-through prices.</li>
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">The 12-month rate lock is buried</strong> — the single biggest reason to sign up today is "lock in your founder rate for a full year." Put this above the Join button, not in the fine print.</li>
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">Differentiation vs free outdoor courts is implied, never stated</strong> — Palm Beach County has hundreds of free public courts. The implicit answer (climate control, reservations, community, coaching) needs to be spelled out in a <em>"Why Indoor in South Florida"</em> section.</li>
+    <li style="margin-bottom: 8px;"><strong style="color: var(--text);">Scarcity numbers are static</strong> — "98/250 remaining" looks like it was typed in once. Either auto-pull from EZFacility or update weekly. A live counter sells.</li>
+  </ol>
+
+  <h3>Checkout flow — current vs. recommended</h3>
+  <div class="two-col">
+    <div class="card">
+      <h4 style="margin-top: 0; color: var(--red);">Current (broken)</h4>
+      <ol style="padding-left: 16px; color: var(--text-dim);">
+        <li>Homepage CTA → off-site <code>playthebrook.ezfacility.com</code> (domain change, trust drop)</li>
+        <li>EZFacility-branded portal with <em>"Powered by EZFacility ®"</em> at payment</li>
+        <li>Login modal can intercept new users — no obvious "I'm new" path</li>
+        <li>Membership table cuts off on mobile</li>
+        <li>No progress indicator, no remaining-count, no testimonials at checkout</li>
+        <li>Parallel: someone finds /shop/ → adds $359 tier to native WooCommerce cart</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4 style="margin-top: 0; color: var(--green);">Recommended</h4>
+      <ol style="padding-left: 16px; color: var(--text-dim);">
+        <li>Homepage CTA → <strong>on-site /join/ page</strong> with branded form (still posts to EZFacility API in background)</li>
+        <li>Choose sport → tier comparison table → benefits side-by-side</li>
+        <li>Trust block: members count, Christi photo + signature, press logos</li>
+        <li>"Lock in your founder rate for 12 months" above CTA</li>
+        <li>Real-time spots-left counter</li>
+        <li>Phone &amp; "Schedule a tour" alternate path for high-intent skeptics</li>
+        <li>WooCommerce /shop/ killed or redirected to /join/</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">Add These Tiers</div>
+    <div class="callout-body">National data shows family + junior + off-peak tiers are now table stakes. <strong>Add: Family ($229)</strong> · <strong>Junior Unlimited ($69)</strong> · <strong>Morning Crew ($79, before 11am)</strong> · <strong>Snowbird Seasonal ($499 / 3 mo)</strong>. None of your direct competitors have all four. Snowbird alone could account for 200+ of the 1,250-member gap.</div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<section id="brand">
+  <h2><span class="section-num">04</span> Brand Overhaul</h2>
+
+  <p class="lead">Tone of voice is already good — warm, specific, community-led. The problem is the visual surface doesn't match the voice, and trust signals are thin. Six concrete fixes.</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h4 style="margin-top: 0;">1 · Real photography, not stock</h4>
+      <p style="margin: 0;">Current site appears to have zero verified action shots, zero facility interiors, one founder portrait. For a club whose pitch <em>is</em> a 79,000 sq ft purpose-built space, this is unforgivable. Spend $4–6K on a one-day shoot: facility wide shots, courts in use, locker rooms, the café, real members mid-rally, coaches in lessons, juniors. Use everywhere.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top: 0;">2 · Build out the coach roster page</h4>
+      <p style="margin: 0;">Currently <code>/our-team/</code> shows only Christi. A racquet club selling lessons needs every coach: headshot, USPTA/PPR cert, USTA rating history, what they specialize in, personality blurb. This is a credibility gap <em>and</em> a content gap. Each coach also gets their own bookable page = more landing pages for SEO.</p>
+    </div>
+    <div class="card">
+      <h4>3 · Promote testimonials with last names + photos</h4>
+      <p style="margin: 0;">"Laurie, Mark, Mindee" — first-name only with no photos reads as fabricated for a brand-new club. Either go full (Laurie K., Valencia Reserve · photo) or replace with quoted press: CBS12, BoyntonWeekly. Press validation is genuinely strong here — use it.</p>
+    </div>
+    <div class="card">
+      <h4>4 · Press strip on the homepage</h4>
+      <p style="margin: 0;">CBS12 + Boynton Weekly + any other coverage = a "As Seen In" logo strip near the hero. Instant credibility for cold traffic.</p>
+    </div>
+    <div class="card">
+      <h4>5 · Fix the heading typo on /facility/</h4>
+      <p style="margin: 0;">"Our Faciluty in Boynton Beach" is the kind of detail that gets screenshotted and shared on Boynton Beach Reddit. Embarrassing for a launch.</p>
+    </div>
+    <div class="card">
+      <h4>6 · Mobile-first redesign of the join flow</h4>
+      <p style="margin: 0;">EZFacility membership table cuts off on mobile per the audit. ~70% of pickleball-curious traffic will be on mobile (organic + paid social). Test the entire signup on iPhone before any paid spend.</p>
+    </div>
+  </div>
+
+  <h3>Voice &amp; tone</h3>
+  <div class="quote">"Boynton Beach's New Home for Indoor Tennis and Pickleball — a brand-new indoor racquet sports club built for year-round play, community, and connection."</div>
+  <p>Keep this voice. It's warm, specific, and community-led — a real advantage over The Picklr's franchise tone or Replay Club's wellness-spa positioning. The site reads 70% lead-capture form / 30% brand story today. Flip it to 30/70. The forms should feel like an afterthought; the story should feel like the point.</p>
+</section>
+
+<!-- ============================================== -->
+<section id="competitors">
+  <h2><span class="section-num">05</span> Competitive Landscape</h2>
+
+  <p class="lead">South Palm Beach County is one of the most racquet-competitive markets in the U.S. The Brook has one direct head-to-head threat (Replay Club, same city) and an 18-month window before national franchises arrive.</p>
+
+  <div class="callout">
+    <div class="callout-label">The Single Biggest Competitor</div>
+    <div class="callout-body"><strong>The Replay Club</strong> (6600 High Ridge Rd, Boynton Beach) — 7 indoor pickleball + padel + spa + gym + sauna + cold plunge + café + coworking. Memberships $150 / $250 / $290 / $415 / $490/mo. Tagline: <em>"Play hard. Live well. Belong here."</em> Same city. Same type of building. Premium positioning. <strong>The Brook beats them on:</strong> court count, tennis, and price. <strong>The Brook loses to them on:</strong> wellness amenities and full lifestyle. Don't try to out-spa Replay. Out-community them.</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="local">South FL (Local)</button>
+    <button class="tab" data-tab="national">National Chains</button>
+    <button class="tab" data-tab="luxury">Premium / Resort</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-local">
+    <table>
+      <thead>
+        <tr><th>Facility</th><th>City</th><th>Courts</th><th>Indoor</th><th>Pricing</th><th>Threat Level</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>The Replay Club</strong></td><td>Boynton Beach</td><td>7 PB + padel</td><td>Yes (A/C)</td><td>$150–$490/mo</td><td><span class="badge badge-p0">Direct</span></td></tr>
+        <tr><td><strong>The Palms Indoor PB</strong></td><td>Boca Raton (BRiC)</td><td>7 indoor PB</td><td>Yes (24/7)</td><td>Founder; not public</td><td><span class="badge badge-p1">High</span></td></tr>
+        <tr><td><strong>CityPickle West Palm Beach</strong></td><td>CityPlace WPB</td><td>13 (cabana courts)</td><td>Mixed canopy</td><td>$25/2hr open · $40/hr rental</td><td><span class="badge badge-p1">Medium</span></td></tr>
+        <tr><td><strong>CityPickle Boca</strong></td><td>Boca Raton</td><td>Small footprint</td><td>Mixed</td><td>$5 daily open play</td><td><span class="badge badge-p2">Low</span></td></tr>
+        <tr><td><strong>Life Time — Boca Raton</strong></td><td>Boca Raton</td><td>Indoor PB + tennis</td><td>Yes</td><td>$229/mo Signature</td><td><span class="badge badge-p1">High</span></td></tr>
+        <tr><td><strong>Life Time — Palm Beach Gardens</strong></td><td>PBG</td><td>Indoor PB + tennis</td><td>Yes</td><td>~$229–$339/mo</td><td><span class="badge badge-p2">Medium</span></td></tr>
+        <tr><td><strong>Delray Beach Tennis Center</strong></td><td>Delray</td><td>8 tennis + PB</td><td>Outdoor</td><td>Municipal hourly</td><td><span class="badge badge-p2">Low</span></td></tr>
+        <tr><td><strong>Boynton Beach T&amp;PB Center</strong></td><td>Boynton Beach</td><td>City-run</td><td>Outdoor</td><td>Free / low</td><td><span class="badge badge-p3">Casual seg</span></td></tr>
+        <tr><td><strong>Palm Beach County Parks</strong></td><td>50+ sites</td><td>100s of courts</td><td>Mostly outdoor</td><td>FREE</td><td><span class="badge badge-p3">Casual seg</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tab-panel" id="tab-national">
+    <table>
+      <thead>
+        <tr><th>Brand</th><th>Footprint</th><th>Pricing Approach</th><th>Trial / Hook</th><th>Coming to FL?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>The Picklr</strong></td><td>~117 clubs · 41 states · 500-target</td><td>Hidden by location</td><td>$30 / 15-day trial</td><td><span class="badge badge-p0">Yes — named</span></td></tr>
+        <tr><td><strong>Pickleball Kingdom</strong></td><td>~31 open · ~10 more EOY 2026</td><td>$89–$389 published; 3-tier ladder</td><td>Free intro / tour</td><td><span class="badge badge-p1">Likely</span></td></tr>
+        <tr><td><strong>Ace Pickleball Club</strong></td><td>~13 open · 75+ targeted EOY 2026</td><td>Hidden by location</td><td>First 30 days free</td><td><span class="badge badge-p0">Yes — pipeline</span></td></tr>
+        <tr><td><strong>Camp Pickle</strong></td><td>Huntsville open · 10 target Q2 2026</td><td>Pay-per-play (eatertainment)</td><td>Walk-in / reserve</td><td><span class="badge badge-p0">Tampa, Jax confirmed</span></td></tr>
+        <tr><td><strong>Chicken N Pickle</strong></td><td>13 locations · Sunbelt + Midwest</td><td>Pay-per-play</td><td>Reserve / walk-in</td><td><span class="badge badge-p2">No FL yet</span></td></tr>
+        <tr><td><strong>Life Time</strong></td><td>~190 clubs · ~10 in FL</td><td>$229–$339/mo Signature</td><td>Tour-based</td><td><span class="badge badge-p1">Already here</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tab-panel" id="tab-luxury">
+    <table>
+      <thead>
+        <tr><th>Club</th><th>Location</th><th>Initiation / Dues</th><th>Why it matters to The Brook</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>PGA National Resort</strong></td><td>Palm Beach Gardens</td><td>Social: $2,714–$3,245/yr · Full Golf: $50K+ init</td><td>Tennis-credentialed competitor for the high-end racquet player. The Brook is not pitching this segment.</td></tr>
+        <tr><td><strong>The Boca Raton</strong></td><td>Boca Raton</td><td>&gt;$100K initiation, &gt;$30K dues</td><td>Ultra-luxury. Different stratum. Mentions as context.</td></tr>
+        <tr><td><strong>Via Mizner</strong></td><td>Boca Raton</td><td>$42,400 init + $13,848–$17,580 dues</td><td>Golf-first private club. Tennis members are a side audience.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The 7 patterns winning chains all share</h3>
+  <ol style="padding-left: 20px; color: var(--text-dim);">
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Low-commitment trial is the universal top-of-funnel.</strong> Picklr $30/15-day, Ace first-30-days-free. The Brook's current "Join Now" jump-to-checkout is too direct for cold traffic. <strong>Add a trial.</strong></li>
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Pricing is often hidden until you pick a location.</strong> The Brook is correctly transparent on the homepage — keep that, but de-emphasize sold-out tiers.</li>
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Family / multi-person tiers are table stakes.</strong> The Brook has none. Add Family ($229), Junior ($69), Snowbird Seasonal ($499/3mo).</li>
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Programming is the retention engine, not court access.</strong> Aim for ≥3 leagues concurrent, ≥2 daily open-play windows, ≥1 daily clinic.</li>
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Off-peak / yield pricing is emerging.</strong> Pickleball Kingdom's $69 Morning Crew tier is the cleanest example. Palm Beach County's 45+ demographic is perfect for this.</li>
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Two distinct national playbooks:</strong> Membership-led (Picklr, PK, Ace, Life Time) vs Eatertainment-led (Camp Pickle, Chicken N Pickle 80% F&amp;B). The Brook is correctly membership-led — but consider a coffee/smoothie counter to plug F&amp;B leakage.</li>
+    <li style="margin-bottom: 6px;"><strong style="color: var(--text);">Tech as differentiator.</strong> Ace runs PlaySight AI cameras with auto highlight reels. The Picklr's nationwide reciprocity. The Brook's flip: <em>"Founder rate locked for life. No franchise corporate dues."</em></li>
+  </ol>
+</section>
+
+<!-- ============================================== -->
+<section id="market">
+  <h2><span class="section-num">06</span> Market Opportunity</h2>
+
+  <div class="grid grid-4" style="margin-bottom: 20px;">
+    <div class="kpi">
+      <div class="kpi-label">U.S. Pickleball Players</div>
+      <div class="kpi-value">24.3M</div>
+      <div class="kpi-sub">+22.8% YoY · +479% over 5 yrs</div>
+    </div>
+    <div class="kpi coral">
+      <div class="kpi-label">Palm Beach County</div>
+      <div class="kpi-value">1.58M</div>
+      <div class="kpi-sub">median age 45.3 · median HHI $83,581</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-label">Boynton Beach</div>
+      <div class="kpi-value">81K</div>
+      <div class="kpi-sub">median age 42.5 · HHI $70,074</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Avg Pickleball Player Age</div>
+      <div class="kpi-value">34.8</div>
+      <div class="kpi-sub">down from 41 in 2020 — millennials surging</div>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <h3>The math: capture rate vs. member count</h3>
+    <canvas id="captureChart"></canvas>
+    <p style="font-size: 12px; color: var(--text-mute); margin-top: 12px;">Capture rate = % of Palm Beach County adults converted to Brook members. Target of 1,500 requires ~0.13% capture — well within reach given pickleball's 22.8% YoY growth and Palm Beach County's racquet-friendly demographics.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h4 style="margin-top: 0;">Demographic tailwinds</h4>
+      <ul class="bullets">
+        <li>Palm Beach County median age 45.3 = peak racquet-sport demo</li>
+        <li>Boynton Beach median age 42.5 (younger than county) = active-recreation market</li>
+        <li>Female pickleball share 41.4% — high by racquet standards — women's leagues are an under-built marketing wedge</li>
+        <li>90% of pro pickleball players have tennis backgrounds — crossover is real</li>
+        <li>Massive seasonal-resident population — snowbird tier is untapped revenue</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4 style="margin-top: 0;">Headwinds &amp; risks</h4>
+      <ul class="bullets">
+        <li>Replay Club competing for the same premium membership dollar in the same city</li>
+        <li>National franchise pipeline (Picklr, Ace) named FL — clock is ticking</li>
+        <li>Palm Beach County has 100s of free municipal courts for casual players</li>
+        <li>Boynton Beach median HHI ($70K) lower than county — price ceiling exists</li>
+        <li>Hurricane season + summer heat can shift snowbird timing year to year</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<section id="strategy">
+  <h2><span class="section-num">07</span> Channel Strategy</h2>
+
+  <p class="lead">A balanced mix across organic + paid, weighted toward channels where word-of-mouth (already the strongest acquisition signal) can be amplified.</p>
+
+  <div class="grid grid-3">
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Referral Program</span><span class="channel-budget">$30K · 9%</span></div>
+      <p><strong>Why first.</strong> Most current members came from word-of-mouth. Formalize it. Give a month / get a month. Members earn a free month for each new founding-rate signup; new joiners get $50 off month 1. Cheapest CAC the club will ever run.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>Branded referral cards left at courtside</li>
+        <li>"Bring a friend" free open play days</li>
+        <li>Member dashboard showing referral count</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Local SEO &amp; Content</span><span class="channel-budget">$45K · 13%</span></div>
+      <p><strong>The compounding bet.</strong> Win "indoor pickleball Boynton Beach" + 30 variants in 60 days. Local SEO + 12 cornerstone blog posts + neighborhood landing pages + Google Business Profile optimization.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>GBP weekly posts + photo uploads</li>
+        <li>12 blog posts (1/wk, weeks 3–14)</li>
+        <li>5 city landing pages (Delray, Lake Worth, Wellington, Boca, Greenacres)</li>
+        <li>Schema + technical SEO baseline</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Meta (FB/IG) Ads</span><span class="channel-budget">$110K · 32%</span></div>
+      <p><strong>The volume engine.</strong> Pickleball is the most demoable sport ever invented for short-form video. Run facility tours, member stories, league highlights, founder Q&amp;A. Audience: 35–65, Palm Beach County, racquet/fitness interest, household income filters.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>3 audience pods: Cold local · Snowbird targeting · Tennis-to-pickleball crossover</li>
+        <li>Creative refresh every 14 days</li>
+        <li>Lookalikes off member email list</li>
+        <li>Retargeting on /membership/ + /facility/ traffic</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Google Search Ads</span><span class="channel-budget">$60K · 18%</span></div>
+      <p><strong>High-intent capture.</strong> Branded protection ("the brook membership") + competitor terms ("replay club alternative", "life time boca tennis") + category ("indoor pickleball boynton beach", "tennis lessons palm beach county"). Plus performance max for snowbird seasonal pushes.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>Branded campaign — cheap, protective</li>
+        <li>Competitor conquest — moderate spend, high intent</li>
+        <li>Category terms — primary volume driver</li>
+        <li>Seasonal: October–February push for snowbirds</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Organic Social</span><span class="channel-budget">$35K · 10%</span></div>
+      <p><strong>Brand surface area.</strong> Daily Instagram + 3x/wk TikTok + 2x/wk YouTube Shorts. Format: behind-the-scenes facility content, coach tips, member spotlights, "match of the week" rallies. Hire a part-time content creator on-site.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>Member tournament highlights → reels</li>
+        <li>"Day in the life" coach content</li>
+        <li>Holiday / season hooks: Snowbird welcome, Open House</li>
+        <li>UGC encouragement at facility (photo spots + hashtag)</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Influencer &amp; Partnerships</span><span class="channel-budget">$30K · 9%</span></div>
+      <p><strong>Trust shortcuts.</strong> Partner with local Palm Beach lifestyle creators, plus 2–3 pickleball micro-influencers (10K–50K followers, FL-based). Plus B2B partnerships: HOAs in 55+ communities, corporate wellness programs in West Palm.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>3 local lifestyle creator partnerships (paid posts + membership)</li>
+        <li>5+ HOA partnership demos / open plays</li>
+        <li>3+ corporate wellness pilot agreements</li>
+        <li>USTA / PPR local chapter sponsorships</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Email &amp; SMS Nurture</span><span class="channel-budget">$15K · 4%</span></div>
+      <p><strong>Conversion lever.</strong> Build the list now (every form, every newsletter signup, every tournament entry). 14-day nurture: welcome → facility tour video → member testimonial → coach intro → founder rate countdown → join CTA. Klaviyo or HubSpot.</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>Welcome series (7 emails / 14 days)</li>
+        <li>Snowbird-specific October blast</li>
+        <li>League announcement bursts</li>
+        <li>Win-back for canceled / lapsed</li>
+      </ul>
+    </div>
+
+    <div class="channel">
+      <div class="channel-head"><span class="channel-name">Events &amp; PR</span><span class="channel-budget">$15K · 4%</span></div>
+      <p><strong>Anchor moments.</strong> Grand opening week. Monthly socials. Charity tournament with a Palm Beach County cause (e.g. partner with H.O.W. — ovariancancerpbc.org). Earned media via local press (CBS12, Boynton Weekly already covered the opening — keep feeding them stories).</p>
+      <ul class="bullets" style="margin-top: auto;">
+        <li>Grand opening week — open courts, food, demos, press</li>
+        <li>Monthly "Brook Social" league night</li>
+        <li>Quarterly charity tournament</li>
+        <li>Press push every major milestone (500 members, 1K members, etc.)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<section id="budget">
+  <h2><span class="section-num">08</span> Budget &amp; Channel Mix</h2>
+
+  <p class="lead">$340K total year-1 marketing spend, weighted toward paid acquisition with strong support layers in SEO, organic social, and partnerships.</p>
+
+  <div class="two-col">
+    <div class="chart-box">
+      <h3>Annual budget allocation</h3>
+      <canvas id="budgetChart"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>Member growth target by month</h3>
+      <canvas id="growthChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top: 0;">Budget detail</h3>
+    <table>
+      <thead>
+        <tr><th>Channel</th><th>Annual</th><th>Monthly</th><th>Target CAC</th><th>Expected members</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Meta (FB/IG) Ads</strong></td><td>$110,000</td><td>~$9,200</td><td>$280</td><td>~390</td></tr>
+        <tr><td><strong>Google Search Ads</strong></td><td>$60,000</td><td>~$5,000</td><td>$240</td><td>~250</td></tr>
+        <tr><td><strong>Local SEO &amp; Content</strong></td><td>$45,000</td><td>~$3,750</td><td>$110 effective</td><td>~200 (compounding)</td></tr>
+        <tr><td><strong>Organic Social</strong></td><td>$35,000</td><td>~$2,900</td><td>$200 effective</td><td>~80</td></tr>
+        <tr><td><strong>Referral Program</strong></td><td>$30,000</td><td>~$2,500</td><td>$130</td><td>~150</td></tr>
+        <tr><td><strong>Influencer &amp; Partnerships</strong></td><td>$30,000</td><td>~$2,500</td><td>$300</td><td>~100</td></tr>
+        <tr><td><strong>Email &amp; SMS</strong></td><td>$15,000</td><td>~$1,250</td><td>$80 effective</td><td>~50 (conversion lift)</td></tr>
+        <tr><td><strong>Events &amp; PR</strong></td><td>$15,000</td><td>~$1,250</td><td>$200 effective</td><td>~30</td></tr>
+        <tr style="background: var(--panel-2);"><td><strong>TOTAL</strong></td><td><strong>$340,000</strong></td><td><strong>~$28,300</strong></td><td><strong>$270 blended</strong></td><td><strong>~1,250 new</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">Budget Sanity Check</div>
+    <div class="callout-body">$340K = ~16% of new ARR generated (1,250 new members × $1,680 = $2.1M new ARR). Within healthy SaaS-style marketing benchmarks (15–25% of new ARR). Blended CAC of $270 against 24-month LTV of $3,360 = <strong>12:1 LTV:CAC ratio</strong> — very strong, with room to scale paid harder if early channels prove out.</div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<section id="roadmap">
+  <h2><span class="section-num">09</span> 90-Day Roadmap</h2>
+
+  <p class="lead">Sequence matters. Don't spend a dollar on paid acquisition until the site can convert.</p>
+
+  <div class="three-col">
+    <div>
+      <h3 style="color: var(--coral);">Weeks 1–4 · Stop the bleeding</h3>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-week">Week 1</div>
+          <div class="timeline-title">Kill dual checkout</div>
+          <p style="font-size: 12px; margin: 0;">Decide on EZFacility OR WooCommerce. Redirect /shop/ and /product/* to /membership/.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 1</div>
+          <div class="timeline-title">Add phone, hours, map</div>
+          <p style="font-size: 12px; margin: 0;">Sitewide footer. Embed Google Map on /contact/. Get a tracked local number.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 2</div>
+          <div class="timeline-title">SEO basics ship</div>
+          <p style="font-size: 12px; margin: 0;">All titles + metas rewritten. H1 hierarchy fixed. Schema added. Staging pages deleted.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 2</div>
+          <div class="timeline-title">Fix /facility/ typo + page</div>
+          <p style="font-size: 12px; margin: 0;">Real photos commissioned. Page rewritten with court counts, dimensions, amenities.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 3</div>
+          <div class="timeline-title">Google Business Profile</div>
+          <p style="font-size: 12px; margin: 0;">Claim, optimize, populate. Photos, hours, posts. Encourage member reviews.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 4</div>
+          <div class="timeline-title">Launch referral program</div>
+          <p style="font-size: 12px; margin: 0;">Give-a-month / get-a-month. Email + signage at courtside.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="color: var(--gold);">Weeks 5–8 · Brand surface</h3>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-week">Week 5</div>
+          <div class="timeline-title">Photography day</div>
+          <p style="font-size: 12px; margin: 0;">$4–6K shoot: facility, courts, coaches, juniors, members mid-rally.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 5–6</div>
+          <div class="timeline-title">Coach roster page</div>
+          <p style="font-size: 12px; margin: 0;">Every coach: photo, bio, USPTA/PPR, specialty, bookable.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 6</div>
+          <div class="timeline-title">Add new tiers</div>
+          <p style="font-size: 12px; margin: 0;">Family · Junior · Morning Crew · Snowbird Seasonal. Update pricing table.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 6–7</div>
+          <div class="timeline-title">First 4 blog posts ship</div>
+          <p style="font-size: 12px; margin: 0;">Pickleball PBC · Indoor in FL · Glenbrook story · Skill levels.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 7</div>
+          <div class="timeline-title">Press strip live</div>
+          <p style="font-size: 12px; margin: 0;">CBS12, Boynton Weekly, any new coverage. "As Seen In" near hero.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 8</div>
+          <div class="timeline-title">Email + SMS list built</div>
+          <p style="font-size: 12px; margin: 0;">Klaviyo / HubSpot. 7-email welcome series live. SMS opt-in at checkout.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="color: var(--green);">Weeks 9–12 · Pour on acquisition</h3>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-week">Week 9</div>
+          <div class="timeline-title">Meta ads live</div>
+          <p style="font-size: 12px; margin: 0;">3 audience pods. Creative produced from photo + content shoots. $3K test budget week 1.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 9</div>
+          <div class="timeline-title">Google Search live</div>
+          <p style="font-size: 12px; margin: 0;">Branded + category. Test 5 ad groups. Watch QS &amp; CPC weekly.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 10</div>
+          <div class="timeline-title">Influencer wave 1</div>
+          <p style="font-size: 12px; margin: 0;">3 Palm Beach lifestyle creators tour the facility. Posts go live week 11.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 11</div>
+          <div class="timeline-title">Open House event</div>
+          <p style="font-size: 12px; margin: 0;">Free demos, leagues preview, coach meet-and-greet. Press invited. Member referral spike.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 12</div>
+          <div class="timeline-title">First HOA partnership</div>
+          <p style="font-size: 12px; margin: 0;">Demo at one 55+ community. Group rate offer. Bus rides to facility.</p>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-week">Week 12</div>
+          <div class="timeline-title">Review &amp; iterate</div>
+          <p style="font-size: 12px; margin: 0;">90-day retro. Double down on what worked. Kill what didn't. Plan months 4–6.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================== -->
+<section id="kpi">
+  <h2><span class="section-num">10</span> KPIs &amp; Funnel</h2>
+
+  <p class="lead">What to measure weekly. The North Star is signed founding-rate members; everything else feeds it.</p>
+
+  <div class="card">
+    <h3 style="margin-top: 0;">Acquisition funnel — monthly target (steady state)</h3>
+    <div class="funnel-row">
+      <div class="funnel-stage">Reach (impressions)</div>
+      <div class="funnel-bar" style="width: 100%;"></div>
+      <div class="funnel-num">1,500,000</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-stage">Site visitors</div>
+      <div class="funnel-bar" style="width: 30%;"></div>
+      <div class="funnel-num">22,000</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-stage">/membership/ page views</div>
+      <div class="funnel-bar" style="width: 12%;"></div>
+      <div class="funnel-num">2,800</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-stage">Tour booked / lead form</div>
+      <div class="funnel-bar" style="width: 4%;"></div>
+      <div class="funnel-num">340</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-stage">Trial / first visit</div>
+      <div class="funnel-bar" style="width: 2.5%;"></div>
+      <div class="funnel-num">210</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-stage">Signed members</div>
+      <div class="funnel-bar" style="width: 1.3%;"></div>
+      <div class="funnel-num">104</div>
+    </div>
+  </div>
+
+  <h3>The dashboard the team checks every Monday</h3>
+  <div class="grid grid-4">
+    <div class="kpi"><div class="kpi-label">New members WTD</div><div class="kpi-value">—</div><div class="kpi-sub">Target: 26 / week</div></div>
+    <div class="kpi"><div class="kpi-label">Blended CAC</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≤ $280</div></div>
+    <div class="kpi"><div class="kpi-label">Site conv. rate</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≥ 1.3% v→signup</div></div>
+    <div class="kpi"><div class="kpi-label">Trial → paid</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≥ 50%</div></div>
+    <div class="kpi coral"><div class="kpi-label">Monthly churn</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≤ 3%</div></div>
+    <div class="kpi coral"><div class="kpi-label">Referral % of new</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≥ 30%</div></div>
+    <div class="kpi gold"><div class="kpi-label">GBP review count</div><div class="kpi-value">—</div><div class="kpi-sub">Target: +8/mo at 4.7+</div></div>
+    <div class="kpi gold"><div class="kpi-label">"indoor pickleball boynton" rank</div><div class="kpi-value">—</div><div class="kpi-sub">Target: top 3 by week 10</div></div>
+    <div class="kpi green"><div class="kpi-label">Meta CPL</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≤ $35</div></div>
+    <div class="kpi green"><div class="kpi-label">Google branded CTR</div><div class="kpi-value">—</div><div class="kpi-sub">Target: ≥ 18%</div></div>
+    <div class="kpi"><div class="kpi-label">IG followers</div><div class="kpi-value">—</div><div class="kpi-sub">Target: +500/mo</div></div>
+    <div class="kpi"><div class="kpi-label">Email list size</div><div class="kpi-value">—</div><div class="kpi-sub">Target: +600/mo</div></div>
+  </div>
+
+  <div class="footnote">
+    Dashboard prepared May 12, 2026 · Sources: site audit of playthebrook.com (homepage, /about, /membership, /contact, /facility, /shop, /product/*, /tennis/*, /pickleball/*, /press-kit, sitemap_index.xml, ezFacility portal). Competitor research: The Picklr, Pickleball Kingdom, Ace Pickleball Club, Camp Pickle, Chicken N Pickle, Life Time, PGA National Resort, The Boca Raton, Via Mizner. Local competitors: The Replay Club, The Palms Indoor Pickleball, CityPickle WPB/Boca, Life Time Boca/PBG, Delray Beach Tennis Center, Howard Park, Palm Beach County Parks. Market data: SFIA pickleball participation 2025, USTA tennis participation report 2026, U.S. Census / Data USA / Florida Demographics for Palm Beach County + Boynton Beach.
+  </div>
+</section>
+
+</main>
+
+<script>
+  // Nav active state on scroll
+  const sections = document.querySelectorAll('section');
+  const navLinks = document.querySelectorAll('.nav a');
+
+  function updateActive() {
+    let current = '';
+    sections.forEach(s => {
+      const top = s.getBoundingClientRect().top;
+      if (top < 120) current = s.id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }
+  window.addEventListener('scroll', updateActive);
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+    });
+  });
+
+  // Charts
+  Chart.defaults.color = '#9AB3B7';
+  Chart.defaults.borderColor = '#244149';
+  Chart.defaults.font.family = "'Inter', sans-serif";
+
+  // Budget pie
+  new Chart(document.getElementById('budgetChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Meta Ads', 'Google Search', 'Local SEO + Content', 'Organic Social', 'Referral', 'Influencer + Partner', 'Email + SMS', 'Events + PR'],
+      datasets: [{
+        data: [110000, 60000, 45000, 35000, 30000, 30000, 15000, 15000],
+        backgroundColor: ['#4FB3B8', '#F46D8E', '#F4C95D', '#6FCF97', '#6FD5DA', '#D94A6E', '#F2994A', '#2E8B8E'],
+        borderColor: '#15262C',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 11 }, padding: 8 } },
+        tooltip: {
+          callbacks: {
+            label: (c) => `${c.label}: $${(c.raw / 1000).toFixed(0)}K`
+          }
+        }
+      }
+    }
+  });
+
+  // Member growth
+  new Chart(document.getElementById('growthChart'), {
+    type: 'line',
+    data: {
+      labels: ['M0','M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12'],
+      datasets: [{
+        label: 'Members',
+        data: [250, 290, 350, 430, 540, 660, 790, 920, 1050, 1180, 1290, 1400, 1500],
+        borderColor: '#6FD5DA',
+        backgroundColor: 'rgba(79, 179, 184, 0.15)',
+        fill: true,
+        tension: 0.35,
+        borderWidth: 3,
+        pointRadius: 4,
+        pointBackgroundColor: '#6FD5DA'
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: '#244149' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Capture rate
+  new Chart(document.getElementById('captureChart'), {
+    type: 'bar',
+    data: {
+      labels: ['0.02%', '0.05%', '0.08%', '0.13% (target)', '0.20%', '0.30%'],
+      datasets: [{
+        label: 'Members (Palm Beach County capture)',
+        data: [316, 790, 1264, 2054, 3160, 4740],
+        backgroundColor: ['#244149','#2E8B8E','#4FB3B8','#F46D8E','#6FD5DA','#6FCF97'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: '#244149' }, title: { display: true, text: 'Members' } },
+        x: { grid: { display: false }, title: { display: true, text: '% of Palm Beach County adults captured' } }
+      }
+    }
+  });
+</script>
+
+</body>
+</html>
